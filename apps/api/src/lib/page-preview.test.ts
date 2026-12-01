@@ -163,6 +163,12 @@ describe("extractArticleMarkdown", () => {
     expect(md).toBe("selvästi pidempi kappale tässä");
   });
 
+  it("prefers an h1-bearing <main> over h1-less teaser <article>s", () => {
+    const teaser = "<article><h2>Lue myös</h2><p>Toisen jutun ingressi on tässä.</p></article>";
+    const md = extractArticleMarkdown(`<main><h1>Otsikko</h1><p>Leipäteksti.</p>${teaser}</main>`);
+    expect(md).toMatch(/^# Otsikko\n\nLeipäteksti\./);
+  });
+
   it("falls back to <main>, then to the whole page", () => {
     expect(extractArticleMarkdown(`${NAV}<main><p>Sisältö.</p></main>`)).toBe("Sisältö.");
     expect(extractArticleMarkdown(`${NAV}<p>Sisältö.</p>`)).toContain("Etusivu");

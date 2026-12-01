@@ -628,18 +628,21 @@ export function extractArticleMarkdown(html: string): string {
     cleaned = stripBlocks(cleaned, `<${tag}`, `</${tag}`);
   }
 
+  const largest = (candidates: string[]) =>
+    candidates.reduce((a, b) => (markdownContentLength(b) > markdownContentLength(a) ? b : a), "");
+  // An h1-less best is held back while a later tag might still carry the h1:
+  // suomenuutiset.fi renders the story straight in <main>, with only the
+  // "Lue myös" teasers wrapped in <article>.
+  let headless = "";
   for (const tag of ["article", "main"]) {
     // Top-level slices are disjoint, so converting all of them costs no more
     // than one whole-page pass.
     const candidates = elementSlices(cleaned, tag).map(htmlToMarkdown);
-    const withH1 = candidates.filter((md) => H1_BLOCK.test(md));
-    const best = (withH1.length ? withH1 : candidates).reduce(
-      (a, b) => (markdownContentLength(b) > markdownContentLength(a) ? b : a),
-      "",
-    );
-    if (best) return best;
+    const withH1 = largest(candidates.filter((md) => H1_BLOCK.test(md)));
+    if (withH1) return withH1;
+    headless ||= largest(candidates);
   }
-  return htmlToMarkdown(cleaned);
+  return headless || htmlToMarkdown(cleaned);
 }
 
 /**
